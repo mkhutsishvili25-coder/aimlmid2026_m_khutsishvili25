@@ -41,4 +41,5 @@ The scatter plot confirms this trend visually, supporting the numerical result.
 
 
 
-
+![confusion_matrix_heatmap.png](outputs/confusion_matrix_heatmap.png)
+![feature_importance.png](outputs/feature_importance.png)
