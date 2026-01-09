@@ -2,7 +2,7 @@ import pandas as pd
 import os
 import numpy as np
 import matplotlib.pyplot as plt
-
+import re
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, accuracy_score
@@ -53,6 +53,45 @@ def save_feature_importance_plot(coefs_series, out_path, top_n=10):
 
 
 
+SPAM_KEYWORDS = {
+    "free", "winner", "win", "prize", "cash", "urgent", "offer", "limited",
+    "click", "buy", "discount", "deal", "money", "claim", "bonus", "gift",
+    "guarantee", "promo", "congratulations", "act", "now"
+}
+
+def extract_email_features(email_text: str) -> dict:
+    """
+    Extracts the SAME features used in the CSV:
+    - words: total word count
+    - links: number of URLs
+    - capital_words: number of fully-uppercase words (e.g., "FREE", "URGENT")
+    - spam_word_count: number of words matching a spam-keyword list
+    """
+
+    # Word tokens
+    tokens = re.findall(r"\b\w+\b", email_text)
+    words = len(tokens)
+
+    # Links (http/https or www)
+    links = len(re.findall(r"(https?://\S+|www\.\S+)", email_text, flags=re.IGNORECASE))
+
+    # Fully uppercase words (length>1, contains at least one letter)
+    capital_words = 0
+    for t in tokens:
+        if len(t) > 1 and any(ch.isalpha() for ch in t) and t.isupper():
+            capital_words += 1
+
+    # Spam keyword count (case-insensitive)
+    spam_word_count = sum(1 for t in tokens if t.lower() in SPAM_KEYWORDS)
+
+    return {
+        "links": links,
+        "spam_word_count": spam_word_count,
+        "capital_words": capital_words,
+        "words": words
+    }
+
+
 
 def main():
     # 1) Load data
@@ -98,6 +137,31 @@ def main():
     print(" - outputs/confusion_matrix_heatmap.png")
     print(" - outputs/feature_importance.png")
 
+    # 8) Classify a NEW email text entered by the user (Requirement #4)
+    print("\n=== Classify a new email ===")
+    print("Paste the email text. Press ENTER on an empty line to finish:\n")
+
+    lines = []
+    while True:
+        line = input()
+        if line.strip() == "":
+            break
+        lines.append(line)
+
+    email_text = "\n".join(lines)
+
+    feats = extract_email_features(email_text)
+    print("\nExtracted features from input email:")
+    print(feats)
+
+    # Ensure feature order matches training columns
+    input_df = pd.DataFrame([feats])[X.columns]
+
+    prediction = model.predict(input_df)[0]
+    proba = model.predict_proba(input_df)[0]  # [P(class0), P(class1)]
+
+    print("\nModel prediction:", prediction)
+    print("Prediction probabilities:", proba)
 
 
 
