@@ -36,4 +36,9 @@ The scatter plot confirms this trend visually, supporting the numerical result.
 
 
 
+---------------Spam email detection---------------
+
+
+
+
 
